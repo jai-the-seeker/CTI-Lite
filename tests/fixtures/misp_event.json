@@ -1,0 +1,9 @@
+{"Event": {"uuid": "5a1b2c3d-0000-4000-8000-000000000001", "info": "Phishing wave", "timestamp": "1766700000",
+ "threat_level_id": "1", "Tag": [{"name": "tlp:green"}, {"name": "phishing"}, {"name": "misp-galaxy:malpedia=\"Emotet\""}],
+ "Attribute": [
+  {"type": "domain", "value": "login-portal.example", "to_ids": true, "timestamp": "1766700000"},
+  {"type": "ip-dst|port", "value": "198.51.100.77|8080", "to_ids": true, "timestamp": "1766700000"},
+  {"type": "comment", "value": "ignore me", "to_ids": false},
+  {"type": "url", "value": "https://login-portal.example/verify", "to_ids": false, "timestamp": "1766700000"}],
+ "Object": [{"name": "file", "Attribute": [{"type": "sha256", "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "to_ids": true, "timestamp": "1766700000"}]}]
+}}

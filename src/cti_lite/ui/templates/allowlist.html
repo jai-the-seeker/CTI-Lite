@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Allowlist</h1>
+<p>Values here are never served as block grade. Pending rows come from false positive reports and need an admin to approve them.</p>
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+<form method="post" action="/ui/allowlist">
+<select name="type"><option>domain</option><option>ipv4</option><option>ipv6</option><option>cidr</option><option>url</option><option>sha256</option><option>md5</option><option>sha1</option><option>email</option></select>
+<input name="value" placeholder="value" required> <label><input type="checkbox" name="include_subdomains" value="true"> include subdomains</label>
+<input name="reason" placeholder="reason"> <button type="submit">Add</button></form>
+<div class="scroll"><table><tr><th>Type</th><th>Value</th><th>Subdomains</th><th>Status</th><th>Reason</th><th>Origin</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.type }}</td><td>{{ r.value }}</td><td>{{ 'yes' if r.include_subdomains else '' }}</td><td>{{ r.status }}</td><td>{{ r.reason or '' }}</td><td>{{ r.origin }}</td>
+<td>{% if r.status == 'pending' %}<form class="inline" method="post" action="/ui/allowlist/{{ r.id }}/approve"><button type="submit">Approve</button></form>{% endif %}
+<form class="inline" method="post" action="/ui/allowlist/{{ r.id }}/delete"><button class="plain" type="submit">Remove</button></form></td></tr>
+{% else %}<tr><td colspan="7">No entries. The built-in list (private ranges, public DNS resolvers, common domains) always applies.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

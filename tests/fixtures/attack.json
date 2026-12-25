@@ -1,0 +1,20 @@
+{"type": "bundle", "id": "bundle--11111111-1111-4111-8111-111111111111", "objects": [
+ {"type": "attack-pattern", "spec_version": "2.1", "id": "attack-pattern--22222222-2222-4222-8222-222222222222",
+  "created": "2020-01-01T00:00:00.000Z", "modified": "2025-01-01T00:00:00.000Z", "name": "Web Protocols",
+  "external_references": [{"source_name": "mitre-attack", "external_id": "T1071.001"}]},
+ {"type": "intrusion-set", "spec_version": "2.1", "id": "intrusion-set--33333333-3333-4333-8333-333333333333",
+  "created": "2020-01-01T00:00:00.000Z", "modified": "2025-01-01T00:00:00.000Z", "name": "Example Group",
+  "aliases": ["Example Group", "EXAMPLE-SPIDER"], "description": "A test group.",
+  "external_references": [{"source_name": "mitre-attack", "external_id": "G9999"}]},
+ {"type": "malware", "spec_version": "2.1", "id": "malware--44444444-4444-4444-8444-444444444444",
+  "created": "2020-01-01T00:00:00.000Z", "modified": "2025-01-01T00:00:00.000Z", "name": "Dridex", "is_family": true,
+  "x_mitre_aliases": ["Dridex", "Bugat v5"], "external_references": [{"source_name": "mitre-attack", "external_id": "S0384"}]},
+ {"type": "relationship", "spec_version": "2.1", "id": "relationship--55555555-5555-4555-8555-555555555555",
+  "created": "2020-01-01T00:00:00.000Z", "modified": "2025-01-01T00:00:00.000Z", "relationship_type": "uses",
+  "source_ref": "intrusion-set--33333333-3333-4333-8333-333333333333", "target_ref": "malware--44444444-4444-4444-8444-444444444444"},
+ {"type": "relationship", "spec_version": "2.1", "id": "relationship--66666666-6666-4666-8666-666666666666",
+  "created": "2020-01-01T00:00:00.000Z", "modified": "2025-01-01T00:00:00.000Z", "relationship_type": "uses",
+  "source_ref": "intrusion-set--33333333-3333-4333-8333-333333333333", "target_ref": "attack-pattern--22222222-2222-4222-8222-222222222222"},
+ {"type": "attack-pattern", "spec_version": "2.1", "id": "attack-pattern--77777777-7777-4777-8777-777777777777",
+  "created": "2020-01-01T00:00:00.000Z", "modified": "2025-01-01T00:00:00.000Z", "name": "Old technique", "x_mitre_deprecated": true}
+]}

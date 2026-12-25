@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Search</h1>
+<form method="get" action="/ui/search"><input name="q" value="{{ q }}" placeholder="IP, domain, URL, hash, CVE, malware or group name" size="60" autofocus> <button type="submit">Search</button></form>
+{% for l in lookups %}
+<h2>Lookup: {{ l.value }}</h2>
+<p><span class="tag {{ l.verdict }}">{{ l.verdict }}</span> score {{ l.score }}{% if l.sources %} · sources: {{ l.sources|join(', ') }}{% endif %}{% if l.id %} · <a href="/ui/object/{{ l.id }}">open</a>{% endif %}</p>
+{% endfor %}
+{% if q %}
+<h2>Matches</h2>
+<div class="scroll"><table><tr><th>Name</th><th>Type</th><th>Score</th><th>Status</th><th>TLP</th></tr>
+{% for r in results %}<tr><td><a href="/ui/object/{{ r.id }}">{{ r.name }}</a></td><td>{{ r.type }}</td><td>{% if r.score is not none %}<span class="tag {{ r.verdict }}">{{ r.score }}</span>{% endif %}</td><td>{{ r.status }}</td><td>{{ r.tlp }}</td></tr>
+{% else %}<tr><td colspan="5">Nothing found.</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

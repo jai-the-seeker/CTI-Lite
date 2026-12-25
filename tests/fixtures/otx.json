@@ -1,0 +1,5 @@
+{"results": [{"id": "abc123", "name": "Example campaign", "modified": "2026-12-24T09:00:00.000000", "tags": ["phishing"],
+  "malware_families": [{"id": "Emotet", "display_name": "Emotet"}], "attack_ids": [{"id": "T1071.001"}], "tlp": "white",
+  "indicators": [{"indicator": "otx-c2.example", "type": "hostname", "created": "2026-12-24T08:00:00"},
+                 {"indicator": "CVE-2026-12345", "type": "CVE", "created": "2026-12-24T08:00:00"}]}],
+ "next": null}
