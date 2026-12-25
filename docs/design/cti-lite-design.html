@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTI Lite design document</title>
+<meta name="claude:search" content="An architecture design document for a lightweight threat intelligence platform, a slimmer alternative to OpenCTI that ingests open-source feeds and passes scored indicators to an AI-driven security operations centre. The reader clicks blocks in the architecture, pipeline and data model diagrams to open details about each component. Green and pink flat colour blocks on white, like a medicine box label. Also called a TIP design, CTI platform architecture or system design doc.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#e6f3ec);--mute:light-dark(#4a4f4c,#a9bdb2);
+--em:#00a86b;--emd:light-dark(#008a58,#22c58a);--emink:#ffffff;
+--pk:light-dark(#ffd6e0,#3a1f28);--pkink:light-dark(#3a0e1c,#ffd6e0);
+--line:light-dark(#d9e3de,#1d3a2d);--card:light-dark(#f4faf7,#0a2218);--hl:light-dark(#e6f7ef,#0d2c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+a{color:var(--emd)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--em);color:var(--emink)}
+header .wrap{padding-top:34px;padding-bottom:28px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:800;max-width:20ch}
+header p{font-size:18px;max-width:68ch;margin:0 0 22px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:2px;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.35)}
+.figs div{background:var(--em);padding:14px 16px}
+.figs b{display:block;font-size:clamp(26px,3.6vw,38px);line-height:1.1;font-weight:800}
+.figs span{font-size:14px}
+nav{border-bottom:1px solid var(--line);background:var(--bg)}
+nav .scroll{display:flex;gap:4px;padding:8px 20px;max-width:1240px;margin:0 auto;white-space:nowrap}
+nav a{padding:10px 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--hl)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section.pink{background:var(--pk);color:var(--pkink)}
+section.pink a{color:var(--pkink)}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 10px;font-weight:800;max-width:30ch}
+h3{font-size:19px;margin:26px 0 8px}
+.lead{font-size:17px;max-width:72ch;color:var(--mute);margin:0 0 22px}
+section.pink .lead{color:inherit;opacity:.85}
+p,li{max-width:72ch}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+/* architecture diagram */
+.arch{border:2px solid var(--ink);border-radius:14px;padding:14px;background:var(--bg)}
+.layer{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:stretch}
+.layer>h4{margin:0;font-size:14px;font-weight:700;display:flex;align-items:center;border-inline-end:3px solid var(--c);padding-inline-end:10px;color:var(--ink)}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.blk{font:inherit;font-size:15px;font-weight:600;text-align:start;color:var(--ink);background:var(--cb);border:2px solid var(--c);border-radius:10px;padding:10px 12px;min-height:56px;cursor:pointer;line-height:1.25;transition:transform .12s,box-shadow .12s}
+.blk small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:3px}
+.blk:hover{transform:translateY(-2px);box-shadow:0 4px 0 var(--c)}
+.blk:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.flow{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;margin:4px 0}
+.flow span{grid-column:2;font-size:13px;color:var(--mute);padding-inline-start:18px;position:relative;line-height:28px}
+.flow span::before{content:"";position:absolute;inset-inline-start:4px;top:2px;bottom:2px;width:3px;background:var(--line)}
+.flow span::after{content:"";position:absolute;inset-inline-start:-1px;bottom:0;border:6px solid transparent;border-top:7px solid var(--mute);transform:translateY(6px)}
+.L1{--c:#7a8a83;--cb:var(--card)}.L2{--c:#00a86b;--cb:var(--hl)}.L3{--c:#e0507a;--cb:var(--pk)}.L4{--c:#0b0b0b;--cb:var(--card)}.L5{--c:#00a86b;--cb:var(--hl)}.L6{--c:#e0507a;--cb:var(--pk)}
+:root[data-theme=dark] .L4,.L4{--c:light-dark(#0b0b0b,#e6f3ec)}
+.L3 .blk,.L6 .blk{color:var(--pkink)}
+@media(max-width:640px){.layer,.flow{grid-template-columns:minmax(0,1fr)}.layer>h4{border-inline-end:0;border-bottom:3px solid var(--c);padding:0 0 4px}.flow span{grid-column:1}}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px) minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}
+.prow .blk{width:100%}.prow h4{margin:0;font-size:14px}
+.parr{font-size:13px;color:var(--mute);text-align:center;border-bottom:3px solid var(--line);padding-bottom:4px;position:relative}
+.parr::after{content:"";position:absolute;inset-inline-end:-2px;bottom:-7px;border:5px solid transparent;border-inline-start:8px solid var(--mute)}
+.pall{display:block;margin-top:14px}
+@media(max-width:640px){.prow{grid-template-columns:minmax(0,1fr)}.phead{display:none}.parr{text-align:start;border:0;padding:0 0 0 14px}.parr::after{display:none}}
+/* pipeline */
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.pipe .blk{flex:1 1 140px;position:relative}
+.pipe .blk b{display:block;font-size:13px;color:var(--emd);font-weight:700}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;font-weight:700}
+section.pink th,section.pink td{border-color:rgba(58,14,28,.18)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--hl);color:var(--emd);white-space:nowrap}
+.tag.p{background:var(--pk);color:var(--pkink)}
+/* model */
+.model{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.model .blk{min-height:110px}
+.model code{font-size:12.5px;color:var(--mute);font-weight:400}
+/* bars */
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:12px;align-items:center}
+.bar>div{background:var(--card);border-radius:6px;height:30px;position:relative}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--em)}
+.bar i.p{background:#e0507a}.bar i.k{background:var(--ink)}
+.bar em{position:absolute;inset-inline-start:10px;top:0;line-height:30px;font-style:normal;font-size:14px;font-weight:700;color:var(--ink);mix-blend-mode:normal}
+.bar em.out{color:#fff}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr)}}
+/* cols */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.box{border:2px solid var(--c,var(--line));border-radius:12px;padding:16px;background:var(--bg)}
+.box h3{margin-top:0}
+.box ul{padding-inline-start:18px;margin:0}
+.box li{margin:4px 0}
+.g{--c:#00a86b}.r{--c:#e0507a}.k{--c:var(--ink)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13.5px;line-height:1.5;margin:0}
+.code{position:relative;margin:12px 0}
+.copy{position:absolute;top:8px;inset-inline-end:8px;font:inherit;font-size:13px;padding:6px 12px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+ol.dec{padding-inline-start:22px}ol.dec li{margin:12px 0}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.call{background:var(--em);color:#fff;border-radius:12px;padding:18px}
+.call h3{margin:0 0 6px}.call p{margin:0}
+footer{padding:28px 0 40px;font-size:14px;color:var(--mute)}
+/* dialog */
+dialog{border:0;padding:0;border-radius:16px;max-width:min(680px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(4,20,13,.55)}
+.dh{background:var(--em);color:#fff;padding:18px 20px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.dh h3{margin:0;font-size:22px;line-height:1.15}
+.dh small{display:block;font-size:13px;opacity:.9;margin-bottom:4px}
+.x{font:inherit;font-size:22px;line-height:1;width:44px;height:44px;flex:none;border-radius:10px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;cursor:pointer}
+.db{padding:18px 20px 22px;max-height:70vh;overflow:auto}
+.db p{margin:0 0 12px}
+.db ul{padding-inline-start:18px;margin:0 0 12px}
+.db dl{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:6px 12px;margin:8px 0 0;font-size:15px}
+.db dt{font-weight:700}.db dd{margin:0}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;width:36vw;background:var(--bg)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+<div class="wrap">
+<h1>CTI Lite: a lightweight threat intel hub for the AI SOC</h1>
+<p>One application and one PostgreSQL database can do the core job of OpenCTI (collect intel from open and partner sources, turn it into STIX 2.1, score it, and hand it to the SOC) on a small server. This document is the architecture for review. No code yet.</p>
+<div class="figs">
+<div><b>32 GB → ~2 GB</b><span>RAM: Filigran's current install guide minimum vs. our design target</span></div>
+<div><b>5 → 1</b><span>backing services (Elasticsearch, RabbitMQ, Redis, S3, workers) folded into PostgreSQL</span></div>
+<div><b>STIX 2.1 in, REST + MCP out</b><span>STIX is the internal format; LogManthan pulls over a REST API and an MCP server</span></div>
+</div>
+</div>
+</header>
+<nav aria-label="Sections"><div class="scroll">
+<a href="#arch">Architecture</a><a href="#why">Why OpenCTI is heavy</a><a href="#pipeline">Pipeline</a><a href="#model">Data model</a><a href="#sources">Sources</a><a href="#scoring">Scoring</a><a href="#pull">LogManthan pull</a><a href="#soc">AI SOC integration</a><a href="#scope">Keep and drop</a><a href="#deploy">Deployment</a><a href="#security">Security</a><a href="#phases">Build phases</a><a href="#decisions">Open decisions</a>
+</div></nav>
+
+<section id="arch"><div class="wrap">
+<h2>The whole system on one screen</h2>
+<p class="lead">CTI Lite is one central hub. It pulls intel from outside sources on a schedule, cleans it into STIX, stores it once, and every LogManthan deployment pulls from it. There are no tenants and no per-customer data. Click any block for its details.</p>
+<div class="arch" id="archd"></div>
+<p class="hint">Enrichment is optional and can be switched off to save memory. LogManthan is the only consumer in scope; other SIEM and SOAR tools are left out.</p>
+</div></section>
+
+<section id="why" class="pink"><div class="wrap">
+<h2>OpenCTI is heavy because it runs five data services next to the app</h2>
+<p class="lead">Filigran's own architecture page lists a Node.js platform, Python workers and connectors, plus Elasticsearch or OpenSearch, RabbitMQ, Redis and S3 storage. Their current Docker install guide asks for at least 32 GB of RAM (64 GB for production) and 50 GB of disk for the stack it ships, and Elasticsearch alone gets a 4 GB heap by default. Each heavy part maps to something lighter.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>OpenCTI part</th><th>What it does there</th><th>Why it costs</th><th>CTI Lite replacement</th></tr></thead>
+<tbody id="repl"></tbody>
+</table></div>
+<h3>Alternatives looked at</h3>
+<ul>
+<li><b>MISP:</b> mature and widely shared, but event-centric with its own data model and its own stack of services. Better used as a source we pull from than as our core.</li>
+<li><b>Commercial "TIP lite" products</b> (for example Cyware's): lighter, but closed and paid, and they don't let DeepTrustxAI own the scoring and AI integration.</li>
+<li><b>OpenCTI with trimmed settings:</b> still needs every data service, so the floor stays high.</li>
+</ul>
+</div></section>
+
+<section id="pipeline"><div class="wrap">
+<h2>Every record passes the same nine steps</h2>
+<p class="lead">A connector only fetches and parses. Everything after that is shared code, so a new source is a small plugin, not a new service. Click a step.</p>
+<div class="pipe" id="piped"></div>
+</div></section>
+
+<section id="model"><div class="wrap">
+<h2>STIX 2.1 stays the language, PostgreSQL holds it</h2>
+<p class="lead">Each STIX object is stored whole as JSONB, with a few columns pulled out for fast lookup. Observables get their own index table so a SOC lookup is one indexed read. Click a table.</p>
+<div class="model" id="modeld"></div>
+<h3>STIX object types kept</h3>
+<p>indicator, observable SCOs (ipv4-addr, ipv6-addr, domain-name, url, file hashes, email-addr), malware, threat-actor, intrusion-set, campaign, attack-pattern (MITRE ATT&amp;CK), vulnerability (CVE), tool, report, relationship, sighting, identity (sources), marking-definition (TLP 2.0).</p>
+</div></section>
+
+<section id="sources" class="pink"><div class="wrap">
+<h2>CTI Lite pulls straight from the feeds with its own connectors</h2>
+<p class="lead">Nothing sits in between: no OpenCTI, no MISP server of ours, no other platform. Each feed gets a small CTI Lite connector that calls the feed's own API or downloads its file, as a plugin inside one runtime with its own schedule, cursor and rate limit. Adding a feed means writing one plugin. Feed terms differ: some free feeds limit commercial use, so each one's terms need a check before using it in DeepTrustxAI pilots.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Connector</th><th>What it brings</th><th>Access</th><th>Pull every</th><th>Phase</th></tr></thead>
+<tbody id="conn"></tbody>
+</table></div>
+</div></section>
+
+<section id="scoring"><div class="wrap">
+<h2>One score from 0 to 100 decides what the SOC sees</h2>
+<p class="lead">The score blends how reliable the source is, how many sources agree, whether our own SOC has seen it, and how old it is. Old network indicators fade fast; file hashes and techniques fade slowly or not at all.</p>
+<div class="sum">
+<div>
+<div class="code"><pre><code>base   = 0.6 × R + 0.4 × C
+         R = source reliability (Admiralty A..F → 100,80,60,40,20, unknown 50)
+         C = STIX confidence from the source (default 50)
+corrob = +10 per extra independent source (max +20)
+seen   = +15 if sighted in our SOC in the last 7 days
+decay  = 0.5 ^ (days since last_seen ÷ half_life)
+score  = clamp(0..100, base × decay + corrob + seen)
+false positive reported → score capped at 10, sent to allowlist review</code></pre></div>
+<table>
+<thead><tr><th>Score</th><th>Meaning</th><th>Where it goes</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">75–100</span></td><td>Block grade</td><td>Pushed to LogManthan at once, marked as block candidates</td></tr>
+<tr><td><span class="tag">50–74</span></td><td>Alert grade</td><td>LogManthan detection matching and agent context</td></tr>
+<tr><td><span class="tag p">25–49</span></td><td>Context only</td><td>Lookup answers, never alerts</td></tr>
+<tr><td><span class="tag p">0–24</span></td><td>Expired</td><td>Kept for history, not exported</td></tr>
+</tbody></table>
+</div>
+<div>
+<h3 style="margin-top:0">Default half-life by type</h3>
+<div class="bars" id="halfd"></div>
+<p class="hint">Defaults only. Each source and type can override them, and these numbers are to be tuned against our own SOC data.</p>
+</div>
+</div>
+</div></section>
+
+<section id="pull" class="pink"><div class="wrap">
+<h2>How LogManthan pulls data: REST for sync and lookups, MCP for agents</h2>
+<p class="lead">Every LogManthan deployment keeps its own copy of the intel and asks the hub for more when it needs it. Only LogManthan pulls; nothing outside sends data in, and a public API is a later design choice. Click a block.</p>
+<div class="arch" id="pulld"></div>
+<h3>REST API</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Endpoint</th><th>What LogManthan uses it for</th><th>Scope</th></tr></thead>
+<tbody id="restd"></tbody></table></div>
+<div class="code"><button class="copy" data-copy="syn">Copy</button><pre id="syn"><code>GET /v1/sync/changes?cursor=184220&amp;min_score=25&amp;limit=5000
+Authorization: Bearer &lt;key of this LogManthan deployment&gt;
+
+200 OK
+{"next_cursor":186905,"has_more":false,
+ "changes":[{"seq":184221,"action":"upsert","object":{"type":"indicator","id":"indicator--...","score":82,...}},
+            {"seq":184377,"action":"remove","id":"indicator--...","reason":"expired"}]}</code></pre></div>
+<p class="hint">Sample values. LogManthan saves next_cursor and repeats the call while has_more is true.</p>
+<h3>MCP server</h3>
+<p>Served by the same app at <code>/mcp</code> over streamable HTTP, with the same key. Read-only except report_sighting. Answers are short JSON with score, sources and TLP, capped at 50 items.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Tool</th><th>What an agent gets</th></tr></thead>
+<tbody id="mcpd"></tbody></table></div>
+<h3>Settled choices</h3>
+<ul>
+<li><b>REST for bulk, MCP for agents:</b> the sync worker and alert enrichment use REST because they move many records; agents use MCP because it plugs straight into LLM tool calling.</li>
+<li><b>Pull, not push:</b> LogManthan pulls with a cursor every 5 minutes. The webhook only nudges it to pull sooner, so a missed webhook loses nothing.</li>
+<li><b>One key per deployment:</b> same key for REST and MCP, with scopes, rate limit and optional IP allowlist; revoking one deployment never touches the others.</li>
+<li><b>Same intel for every deployment:</b> no tenants; the key only identifies the caller for audit.</li>
+</ul>
+</div></section>
+
+<section id="soc"><div class="wrap">
+<h2>Six ways LogManthan gets intel, and one way it gives back</h2>
+<p class="lead">LogManthan is the AI SOC that CTI Lite feeds, and the only consumer in scope. It keeps a local copy over the REST sync API, asks with lookups and MCP tools, gets nudged by webhooks, or takes bulk files (exports). Its verdicts flow back as sightings, which raise or kill a score. Click a path.</p>
+<div class="blocks L5" id="socd" style="margin-bottom:18px"></div>
+<h3>Lookup call, the path used on every alert</h3>
+<div class="code"><button class="copy" data-copy="lk">Copy</button><pre id="lk"><code>POST /v1/lookup
+{"observables":[{"type":"ipv4-addr","value":"203.0.113.7"},
+                {"type":"domain-name","value":"bad.example"}]}
+
+200 OK
+{"results":[{"value":"203.0.113.7","verdict":"malicious","score":82,
+  "sources":["ThreatFox","OTX"],"first_seen":"2026-12-02","last_seen":"2026-12-24",
+  "related":{"malware":["example-loader"],"attack_patterns":["T1071.001"]},
+  "tlp":"clear","valid_until":"2027-01-07"},
+ {"value":"bad.example","verdict":"unknown","score":0}]}</code></pre></div>
+<p class="hint">Sample values for illustration (documentation IP range and example domain).</p>
+</div></section>
+
+<section id="scope" class="pink"><div class="wrap">
+<h2>Keep the intel engine, drop the analyst workbench</h2>
+<p class="lead">The AI SOC already has its own cases and dashboards, so CTI Lite does not need OpenCTI's.</p>
+<div class="cols">
+<div class="box g"><h3>Keep</h3><ul id="keep"></ul></div>
+<div class="box r"><h3>Drop</h3><ul id="drop"></ul></div>
+<div class="box k"><h3>Later, if needed</h3><ul id="later"></ul></div>
+</div>
+</div></section>
+
+<section id="deploy"><div class="wrap">
+<h2>PostgreSQL only, in two sizes</h2>
+<p class="lead">PostgreSQL is the only database; there is no SQLite mode. A small install runs the worker inside the app; the standard install gives the worker its own container for a production hub. The CTI Lite figures are design targets to prove in the Phase 1 benchmark, not measurements.</p>
+<div class="bars" id="ramd" style="margin-bottom:22px"></div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Mode</th><th>Containers</th><th>CPU / RAM target</th><th>Disk</th><th>Rough capacity target</th></tr></thead>
+<tbody>
+<tr><td>Small</td><td>2 (app with built-in worker, PostgreSQL)</td><td>1–2 vCPU / 1–1.5 GB</td><td>10 GB</td><td>~2–5M observables, lab or demo</td></tr>
+<tr><td>Standard</td><td>3 (app, worker, PostgreSQL)</td><td>2 vCPU / 2–4 GB</td><td>20–50 GB</td><td>~10–20M observables, central hub for all LogManthan deployments</td></tr>
+<tr><td>Grown</td><td>+ workers, PG replica</td><td>4+ vCPU / 8 GB</td><td>100 GB+</td><td>Partitioned tables; add OpenSearch only for full-text search over many report files</td></tr>
+</tbody></table></div>
+<h3>Standard mode compose file (sketch)</h3>
+<div class="code"><button class="copy" data-copy="cmp">Copy</button><pre id="cmp"><code>services:
+  app:        # REST API, MCP server, UI, scheduler
+    image: deeptrust/cti-lite:latest
+    command: ["cti-lite", "serve"]
+    environment: [DATABASE_URL=postgresql://cti@db/cti, CTI_FILES=/data/files]
+    volumes: [files:/data/files]
+    mem_limit: 768m
+  worker:     # connectors, enrichment, scoring jobs
+    image: deeptrust/cti-lite:latest
+    command: ["cti-lite", "worker", "--concurrency", "4"]
+    environment: [DATABASE_URL=postgresql://cti@db/cti]
+    mem_limit: 512m
+  db:
+    image: postgres:17-alpine
+    volumes: [pg:/var/lib/postgresql/data]
+    mem_limit: 1g
+volumes: {pg: {}, files: {}}</code></pre></div>
+<p class="hint">The small install is the same file without the worker service and with <code>--with-worker</code> on the app. TLS comes from a small reverse proxy such as Caddy in front.</p>
+</div></section>
+
+<section id="security" class="pink"><div class="wrap">
+<h2>Security is built in, not bolted on</h2>
+<p class="lead">A threat intel hub holds sensitive partner data and is itself a target, so these are part of Phase 1.</p>
+<div class="cols" id="secd"></div>
+</div></section>
+
+<section id="phases"><div class="wrap">
+<h2>Four build phases once the design is signed off</h2>
+<p class="lead">Each phase ends with something the AI SOC can use.</p>
+<div class="pipe" id="phased"></div>
+</div></section>
+
+<section id="decisions" class="pink"><div class="wrap">
+<h2>Decisions: seven settled, one left for Jai</h2>
+<p class="lead">Your answers on the UI, LogManthan, one central hub and PostgreSQL are in. The technical choices are settled with the reason next to each. Only one is a business call that needs you.</p>
+<ol class="dec" id="decd"></ol>
+</div></section>
+
+<footer><div class="wrap">
+<p><b>Sources checked on Dec 25, 2026:</b>
+<a href="https://filigran.io/docs/opencti/concepts/architecture/">OpenCTI architecture (Filigran docs)</a> ·
+<a href="https://filigran.io/docs/deploy/install/docker-compose/">Filigran Docker Compose install guide</a> ·
+<a href="https://threatfox.abuse.ch/api/">ThreatFox API (Auth-Key requirement)</a> ·
+<a href="https://docs.oasis-open.org/cti/taxii/v2.1/taxii-v2.1.html">TAXII 2.1 specification</a> ·
+<a href="https://pypi.org/project/medallion">medallion, OASIS reference TAXII server</a></p>
+<p>CTI Lite is a working name. Design document v0.2 for DeepTrustxAI review (adds Jai's answers: small UI, LogManthan as the only consumer, one central hub with no tenants).</p>
+</div></footer>
+
+<dialog id="dlg" aria-labelledby="dt">
+<div class="dh"><div><small id="dk"></small><h3 id="dt"></h3></div><button class="x" id="dx" aria-label="Close">×</button></div>
+<div class="db" id="dbd"></div>
+</dialog>
+
+<script>
+{
+const D={
+"src-osint":["Source","Open feeds",["abuse.ch ThreatFox, URLhaus, MalwareBazaar and Feodo Tracker, AlienVault OTX pulses, CISA KEV, plain blocklists.","Mostly indicators of compromise with malware family tags; CISA KEV adds exploited CVEs."],{Format:"JSON APIs, CSV and text lists",Auth:"Free keys for abuse.ch and OTX",Cadence:"15 min to 24 h per feed"}],
+"src-misp":["Source","MISP instances and feeds",["Pulls events from a partner MISP over its REST API, or from public MISP feeds (manifest.json plus event files).","Event attributes become observables and indicators; MISP galaxies map to malware, threat actors and ATT&CK."],{Format:"MISP JSON",Library:"PyMISP",Cadence:"30 min, incremental by timestamp"}],
+"src-taxii":["Source","TAXII 2.1 servers",["Any partner, ISAC or vendor that publishes its own feed as STIX over TAXII 2.1. Pulled directly from that source, with no other platform in between.","Uses added_after cursors so each pull only gets new objects."],{Format:"STIX 2.1 envelopes",Library:"taxii2-client",Cadence:"Per collection, default 1 h"}],
+"src-att":["Source","MITRE ATT&CK",["Enterprise, mobile and ICS matrices as STIX bundles.","Gives the techniques, groups and software that indicators get linked to, and that the AI SOC uses to explain alerts."],{Format:"STIX 2.1 bundle",Cadence:"Weekly, versioned"}],
+"src-reports":["Source","Reports and RSS",["Vendor blogs, CERT advisories and PDF reports.","Phase 1 extracts IOCs with regex plus refang rules. Phase 3 can add LLM extraction of actors, malware and techniques, always marked low confidence until an analyst confirms."],{Format:"RSS, HTML, PDF",Output:"report object linking all extracted items"}],
+"src-manual":["Source","Analyst upload",["Drag in a STIX bundle, CSV or a pasted list of IOCs.","Same pipeline as automatic feeds, with the analyst recorded as the source."],{Format:"STIX JSON, CSV, text",Via:"API or small UI"}],
+"p-sync":["Serving","REST sync API",["Keeps each LogManthan deployment's local copy of the intel up to date. First run downloads a snapshot; after that LogManthan asks only for what changed since its last cursor.","The cursor is the event log sequence number, so a deployment that was offline for a day just pulls from where it stopped. Expired and revoked indicators come through as removals."],{Endpoints:"GET /v1/sync/snapshot, GET /v1/sync/changes",Page:"Up to 5,000 objects, gzip",Cadence:"Every 5 minutes, or at once on a webhook nudge"}],
+"lm-sync":["LogManthan","Sync worker",["A small job inside each LogManthan deployment. On first start it calls the snapshot, saves the cursor, then calls the changes endpoint every 5 minutes and applies upserts and removals to its local intel tables.","Local copy means LogManthan's own detection matching works even if the hub is briefly unreachable."],{Calls:"REST sync API",Stores:"Cursor and local intel tables"}],
+"lm-alerts":["LogManthan","Alert enrichment",["When LogManthan raises an alert, it sends every IP, domain, URL and hash in it to the lookup endpoint in one batch and attaches verdict, score, sources, malware and ATT&CK techniques to the case."],{Calls:"POST /v1/lookup",Batch:"Up to 1,000 observables"}],
+"lm-agents":["LogManthan","AI agents",["LogManthan's LLM agents connect to the CTI Lite MCP server as a tool source. During triage or hunting they ask for context in plain tool calls instead of custom code."],{Calls:"MCP server over streamable HTTP",Typical:"lookup_observables, get_actor_profile"}],
+"lm-fb":["LogManthan","Analyst and agent verdicts",["When a case closes as a true or false positive, LogManthan reports the indicators involved. This tunes the scores for every deployment."],{Calls:"POST /v1/sightings or MCP report_sighting"}],
+"k-auth":["Security","One key per LogManthan deployment",["An admin creates a key for each LogManthan deployment in the CTI Lite UI or CLI. The same key works for REST and MCP, sent as Authorization: Bearer over TLS.","Each key has scopes (sync:read, lookup:read, mcp:read, sightings:write), a rate limit and an optional IP allowlist. Keys are stored hashed and can be revoked at once.","The key also names the deployment, so the audit log and sightings show which LogManthan made each call. This is for audit only; every deployment sees the same intel."],{Header:"Authorization: Bearer <key>",Rotate:"New key, overlap, revoke old"}],
+"c-runtime":["Ingestion","Connector runtime and scheduler",["Runs every connector as an in-process plugin, not a separate container. This one change removes most of OpenCTI's per-connector memory cost.","Keeps a cursor per connector (last timestamp or page), retries with backoff, honours each feed's rate limit, and reports feed health (last success, items, errors)."],{Tech:"Python asyncio + cron-style schedules",Plugin:"fetch() and parse() only, about 100 lines each",Metrics:"Prometheus /metrics"}],
+"c-queue":["Ingestion","Job queue in PostgreSQL",["Replaces RabbitMQ. A jobs table where workers claim rows with SELECT ... FOR UPDATE SKIP LOCKED.","Handles retries, dead letters and priorities. At the volumes of threat intel feeds (thousands to low millions of items a day) this is well within what PostgreSQL does easily."],{Tech:"PostgreSQL table",Replaces:"RabbitMQ"}],
+"p-norm":["Processing","Normalizer to STIX 2.1",["Turns every parsed record into valid STIX 2.1 objects.","Canonicalises values (lowercase domains, strips URL fragments, refangs hxxp and [.]) and uses deterministic IDs for observables so the same IP from two feeds becomes one object.","Adds TLP marking, source identity and external references."],{Library:"stix2, stix2-validator",Rejects:"Invalid objects go to a quarantine table with the reason"}],
+"p-allow":["Processing","Warninglist filter",["Stops false positives before they reach the SOC: top popular domains, cloud and CDN ranges, private IP ranges, public DNS resolvers, our own assets.","Uses the public MISP warninglists plus our own allowlist."],{Effect:"Matches are stored but marked and never exported as block grade"}],
+"p-dedup":["Processing","Dedup and merge",["If the object already exists, merges instead of inserting: adds the new source to provenance, updates last_seen, unions labels and kill-chain phases, keeps the highest confidence.","Independent sources are counted for the corroboration bonus in scoring."],{Key:"STIX id, or type + canonical value for observables",Writes:"Upsert in one transaction plus an event row"}],
+"p-enrich":["Processing","Enrichment (optional)",["Adds context on demand or for high scores only: ASN and country from a local GeoLite2 file, passive DNS, WHOIS age, and lookups to paid services if keys are given.","Off by default. Rate limited and cached so it never floods external APIs."],{Mode:"Async jobs on the queue",Default:"Local GeoIP/ASN only"}],
+"p-score":["Processing","Scoring and decay",["Computes the 0–100 score from source reliability, confidence, corroboration, SOC sightings and age.","A nightly job applies decay and sets valid_until; expired indicators leave the exports but stay in history.","See the Scoring section for the formula."],{Runs:"On every merge plus nightly",Output:"score, valid_until, x_cti_lite_verdict"}],
+"s-pg":["Storage","PostgreSQL knowledge store",["Replaces Elasticsearch as the main store. STIX objects live in JSONB with GIN indexes; observables have a B-tree index on the canonical value; trigram indexes give fuzzy search on names.","Relationships are a plain edge table, so graph questions (actor → malware → indicators) are recursive SQL, fast at the depths a SOC asks for (2 to 3 hops)."],{Version:"PostgreSQL 16 or 17",Extensions:"pg_trgm"}],
+"s-events":["Storage","Event log and change stream",["Replaces Redis streams. Every create, update, score change or expiry appends a row with an increasing sequence number.","Consumers read from their last sequence number, so nobody misses an update after a restart; LISTEN/NOTIFY wakes the stream server instantly."],{Feeds:"REST sync API cursors, webhook nudges",Retention:"90 days of events, configurable"}],
+"s-files":["Storage","File store",["Replaces MinIO. Raw feed snapshots, uploaded reports and generated exports go on a local volume.","An S3 driver can be switched on for bigger setups, but is not needed to start."],{Default:"Local disk volume",Optional:"Any S3-compatible store"}],
+"a-rest":["Serving","REST and lookup API",["The main interface. Batch lookup of up to 1,000 observables per call, search, get object with its neighbours, list indicators changed since a time.","Hot observables are cached in memory, aiming for well under 50 ms for a batch lookup on the standard size."],{Tech:"FastAPI with OpenAPI docs",Auth:"API keys with scopes and TLP ceiling"}],
+"a-taxii":["Serving","TAXII 2.1 server",["Publishes collections such as block-grade, alert-grade, all and per-TLP, so LogManthan can keep a local copy in sync.","Built into the app, following the OASIS medallion reference server's endpoints."],{Endpoints:"discovery, api roots, collections, objects, manifest",Paging:"added_after + next"}],
+"a-stream":["Serving","Webhook nudge",["When new data above a score threshold lands, CTI Lite sends each LogManthan deployment a small signed webhook that says only \"new data up to sequence N\". It carries no intel.","LogManthan then pulls at once over the REST sync API, so there is one way data moves and nothing is lost if a webhook fails: the 5-minute poll catches up."],{Signed:"HMAC-SHA256 with a per-deployment secret",Optional:"Yes; polling alone works"}],
+"a-export":["Serving","Exports",["Bulk files for LogManthan: a full STIX bundle for first load and a daily CSV or STIX delta, so LogManthan can rebuild its local copy at any time.","Regenerated on a schedule and served at stable URLs with keys. Connectors for other SIEM and SOAR tools (Wazuh, Elastic, Splunk, Sentinel) are out of scope; firewall and EDR block lists are a later option."],{Rule:"Only valid, non-allowlisted, above threshold"}],
+"a-mcp":["Serving","MCP tools for AI agents",["Exposes the hub as Model Context Protocol tools so LLM agents in the AI SOC can call it directly: lookup_observables, search_intel, get_entity, get_actor_profile, recent_indicators, report_sighting.","Answers are short, structured and carry TLP, so agents don't leak restricted intel into tickets."],{Transport:"Streamable HTTP",Auth:"Same scoped API keys"}],
+"a-ui":["Serving","Small web UI",["Settled with Jai: a small UI is part of the design. Search, object page with relationships graph, feed health and allowlist editing. Nothing more; LogManthan stays the main screen.","Server-rendered pages with a small graph library, so it adds almost no memory."],{Tech:"Server templates + HTMX, Cytoscape.js for graph",Off:"API-only mode for headless installs"}],
+"soc-ai":["Consumer","LogManthan AI agents",["LogManthan's triage agents call the lookup API or MCP tools on every alert to add verdict, score, related malware and ATT&CK techniques.","Hunting agents use recent_indicators and actor profiles to plan hunts."],{Uses:"Lookup API, MCP, webhooks"}],
+"soc-lm":["Consumer","LogManthan deployments",["The only consumer in scope. Each of your LogManthan deployments pulls from this one central hub on its own; there are no tenants. LogManthan matches its logs and assets against CTI Lite indicators and attaches intel context to its cases.","It keeps a local copy in sync over the REST sync API, calls the lookup API on alerts, lets its agents use the MCP server, and sends sightings back."],{Uses:"REST, MCP, webhook nudges",Scope:"No Wazuh, Elastic, Splunk or Sentinel connectors"}],
+"soc-fb":["Consumer","Sightings and feedback",["The SOC reports when an indicator matched real traffic, and whether the alert was true or false.","True sightings raise the score; false positives cap it and queue the value for allowlist review. This loop is what makes the scores ours rather than the feeds'."],{Uses:"POST /v1/sightings, MCP report_sighting",Stores:"STIX sighting objects"}],
+"m-obj":["Table","objects",["One row per STIX object (SDOs, SCOs, SROs), full JSON in data.","Columns pulled out for speed: id, type, created, modified, revoked, tlp, score, valid_until."],{Index:"PK id, (type, modified), GIN on data"}],
+"m-obs":["Table","observables",["Lookup index: canonical value + type → object id. This is what every SOC lookup hits.","Also holds a hash of the value for an in-memory bloom filter of known-bad values."],{Index:"Unique (type, value_norm)"}],
+"m-rel":["Table","relationships",["Edges: source_ref, relationship_type, target_ref, confidence, start and stop times.","Mirrors STIX relationship objects for fast graph walks."],{Index:"(source_ref), (target_ref)"}],
+"m-prov":["Table","provenance",["Which source said what, and when: object_id, source_id, first_seen, last_seen, source confidence, raw record pointer.","Drives the corroboration score and lets us remove one source's data cleanly."],{Index:"(object_id, source_id)"}],
+"m-src":["Table","sources",["Each connector instance: name, reliability grade A–F, default TLP, schedule, cursor, health, and the feed's terms of use."],{Note:"Reliability is set by us, not by the feed"}],
+"m-sight":["Table","sightings",["SOC observations: object_id, count, first and last seen, alert or case id, verdict (true or false positive)."],{Effect:"Feeds the seen bonus and false positive cap"}],
+"m-evt":["Table","events",["Append-only change log with a bigserial sequence: what changed, old and new score, reason.","Read by the REST sync API (the cursor is this sequence number) and the webhook nudges."],{Retention:"Partitioned by month, 90 days default"}],
+"m-job":["Table","jobs",["The work queue: kind, payload, priority, attempts, run_after, locked_by.","Claimed with SKIP LOCKED; failed jobs go to a dead-letter state with the error."],{Replaces:"RabbitMQ"}],
+"ph1":["Phase 1","Core hub",["PostgreSQL schema, normalizer, dedup, warninglists, basic scoring.","Connectors: abuse.ch, CISA KEV, MITRE ATT&CK, STIX upload.","REST lookup API, CSV and text exports.","Benchmark against the targets on this page."],{Done:"LogManthan can look up IOCs"}],
+"ph2":["Phase 2","More feeds and nudges",["TAXII 2.1 client for feeds that use it, MISP and OTX connectors.","Webhook nudges, decay job, TLP enforcement on every output."],{Done:"LogManthan syncs in near real time"}],
+"ph3":["Phase 3","AI-native",["MCP tools, sightings and feedback loop, enrichment jobs.","Report and RSS ingestion with LLM-assisted extraction, small web UI."],{Done:"Agents query and teach the hub"}],
+"ph4":["Phase 4","Hardening",["Backups and restore, upgrade migrations.","Load test, security review, packaging for LogManthan deployments."],{Done:"Ready for DeepTrustxAI pilots"}]
+};
+const layers=[
+["Sources","L1",[["src-osint","Open feeds","abuse.ch, OTX, CISA KEV"],["src-misp","MISP","partner or public feeds"],["src-taxii","TAXII 2.1 feeds","ISACs, vendors"],["src-att","MITRE ATT&CK","techniques, groups"],["src-reports","Reports, RSS","blogs, advisories, PDFs"],["src-manual","Analyst upload","STIX, CSV, lists"]],"pulled on a schedule"],
+["Ingestion","L2",[["c-runtime","Connector runtime","plugins, cursors, rate limits"],["c-queue","Job queue","in PostgreSQL, replaces RabbitMQ"]],"parsed records as jobs"],
+["Processing","L3",[["p-norm","Normalize to STIX","canonical values, stable IDs"],["p-allow","Warninglists","drop known-good"],["p-dedup","Dedup and merge","one object, many sources"],["p-enrich","Enrichment","optional, rate limited"],["p-score","Score and decay","0–100, expiry"]],"upserts + change events"],
+["Storage","L4",[["s-pg","PostgreSQL","STIX JSONB, indexes, graph"],["s-events","Event log","replaces Redis streams"],["s-files","File store","local disk, S3 optional"]],"read by"],
+["Serving","L5",[["a-rest","REST and lookup API","batch lookups, search"],["p-sync","REST sync API","snapshot + cursor delta"],["a-stream","Webhook nudge","tells LogManthan to pull"],["a-export","Exports","bulk STIX and CSV"],["a-mcp","MCP server","tools for LLM agents"],["a-ui","Small web UI","search, graph, feed health"]],"consumed by"],
+["LogManthan","L6",[["soc-lm","LogManthan deployments","each pulls from the hub"],["soc-ai","LogManthan AI agents","triage and hunting"],["soc-fb","Sightings back","true or false positive"]],""]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const blk=(k,t,s)=>`<button class="blk" data-k="${k}">${esc(t)}${s?`<small>${esc(s)}</small>`:""}</button>`;
+document.getElementById('archd').innerHTML=layers.map(([n,c,b,f])=>`<div class="layer ${c}"><h4>${n}</h4><div class="blocks">${b.map(x=>blk(...x)).join('')}</div></div>${f?`<div class="flow"><span>${f}</span></div>`:''}`).join('');
+const pipe=[["c-runtime","1 Fetch","pull with cursor"],["c-runtime","2 Parse","feed format to records"],["p-norm","3 Normalize","STIX 2.1, canonical"],["p-allow","4 Filter","warninglists"],["p-dedup","5 Merge","dedup, provenance"],["p-enrich","6 Enrich","optional context"],["p-score","7 Score","reliability, decay"],["s-events","8 Store","upsert + event"],["p-sync","9 Serve","REST, MCP, nudges"]];
+document.getElementById('piped').innerHTML=pipe.map(([k,t,s])=>{const [n,...w]=t.split(' ');return `<button class="blk L2" style="--c:#00a86b;--cb:var(--hl)" data-k="${k}"><b>Step ${n}</b>${esc(w.join(' '))}<small>${esc(s)}</small></button>`}).join('');
+const model=[["m-obj","objects","id · type · tlp · score · valid_until · data jsonb"],["m-obs","observables","type · value_norm · object_id"],["m-rel","relationships","source_ref · type · target_ref"],["m-prov","provenance","object_id · source_id · first/last_seen"],["m-src","sources","name · reliability · cursor · health"],["m-sight","sightings","object_id · verdict · count"],["m-evt","events","seq · object_id · change"],["m-job","jobs","kind · payload · attempts · locked_by"]];
+document.getElementById('modeld').innerHTML=model.map(([k,t,c],i)=>`<button class="blk ${i<3?'L2':i<6?'L3':'L4'}" data-k="${k}">${t}<small><code>${esc(c)}</code></small></button>`).join('');
+const repl=[["Elasticsearch / OpenSearch","Knowledge base and search indices","JVM with a multi-GB heap, kernel tuning, disk hungry","PostgreSQL JSONB with GIN and trigram indexes"],["RabbitMQ","Queues between platform, workers, connectors","Another broker to run, monitor and back up","Jobs table with SKIP LOCKED"],["Redis","Live streams, locks, sessions, job progress","Keeps streams in memory","Events table + LISTEN/NOTIFY, advisory locks"],["S3 (MinIO / RustFS)","Uploads, imports, exports","Another service and volume","Local disk volume, S3 optional"],["Python workers + one container per connector","Write queued data, run each integration","Dozens of processes each with its own memory","One worker process running all connectors as plugins"],["Node.js platform with GraphQL","UI, API, background managers","Large app built for analyst workflows","FastAPI REST API + MCP server, small UI"]];
+document.getElementById('repl').innerHTML=repl.map(r=>`<tr>${r.map((c,i)=>i==3?`<td><b>${esc(c)}</b></td>`:`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const conn=[["abuse.ch ThreatFox, URLhaus, MalwareBazaar, Feodo","IOCs with malware families, C2 servers, malicious URLs, hashes","Free Auth-Key from abuse.ch","15–60 min","1"],["CISA KEV","Known exploited CVEs","Open JSON","24 h","1"],["MITRE ATT&CK","Techniques, groups, software","Open STIX bundles","Weekly","1"],["STIX / CSV upload","Analyst and partner files","API key","On demand","1"],["Plain blocklists","Any CSV or text list of IPs, domains or URLs at a web address","Usually open","1–24 h","1"],["TAXII 2.1 client","Feeds that ISACs or vendors publish over TAXII","Per server","1 h","2"],["MISP","Partner instance or public feeds","API key or open feed","30 min","2"],["AlienVault OTX","Community pulses","Free API key","1 h","2"],["Reports and RSS","Advisories and vendor blogs","Open","1–6 h","3"]];
+document.getElementById('conn').innerHTML=conn.map(r=>`<tr>${r.map((c,i)=>`<td>${i==4?`<span class="tag">Phase ${c}</span>`:esc(c)}</td>`).join('')}</tr>`).join('');
+const half=[["IPv4 / IPv6",14],["URL",30],["Domain",60],["File hash",365],["CVE (KEV)",null],["Technique, actor",null]];
+document.getElementById('halfd').innerHTML=half.map(([n,d])=>`<div class="bar"><span>${n}</span><div><i style="width:${d?Math.max(8,d/365*100):100}%" class="${d?'':'k'}"></i><em class="${d&&d<60?'':'out'}" style="${d&&d<60?`inset-inline-start:calc(${Math.max(8,d/365*100)}% + 8px)`:''}">${d?d+' days':'no decay'}</em></div></div>`).join('');
+const ram=[["OpenCTI (Filigran install guide minimum)",32,""],["CTI Lite standard target",2,"p"],["CTI Lite small target",1.5,"p"]];
+document.getElementById('ramd').innerHTML=ram.map(([n,g,c])=>{const w=Math.max(3,g/32*100);const inside=w>30;return `<div class="bar"><span>${n}</span><div><i class="${c}" style="width:${w}%"></i><em class="${inside?'out':''}" style="${inside?'':`inset-inline-start:calc(${w}% + 8px)`}">${g} GB RAM</em></div></div>`}).join('');
+const prow=[["lm-sync","Sync worker","first load, then every 5 min","p-sync","REST sync API","snapshot + changes"],["lm-alerts","Alert enrichment","batch lookup on every alert","a-rest","Lookup API","POST /v1/lookup"],["lm-agents","AI agents","MCP tool calls","a-mcp","MCP server","/mcp"],["lm-fb","Verdicts","sightings back","soc-fb","Sightings API","POST /v1/sightings"],["lm-sync","Sync worker","← new data, pull now","a-stream","Webhook nudge","signed, no intel"]];
+document.getElementById('pulld').innerHTML=`<div class="prow phead"><h4>LogManthan deployment</h4><span></span><h4>CTI Lite hub</h4></div>`+prow.map(([a,at,f,b,bt,bs])=>`<div class="prow"><div class="L6">${blk(a,at,'')}</div><span class="parr">${esc(f)}</span><div class="L5">${blk(b,bt,bs)}</div></div>`).join('')+`<div class="prow pall L4">${blk('k-auth','Every call: one Bearer key per LogManthan deployment, over TLS','scopes, rate limit, revoke any time')}</div>`;
+const rest=[["GET /v1/sync/snapshot","First load: the full current intel as gzipped STIX, plus the cursor at that moment","sync:read"],["GET /v1/sync/changes?cursor=","Everything added, changed or removed since the cursor, 5,000 per page","sync:read"],["POST /v1/lookup","Verdict and context for up to 1,000 observables from one alert","lookup:read"],["GET /v1/objects/{id}?depth=1","An actor, malware or indicator with its direct neighbours","lookup:read"],["GET /v1/search?q=","Find by name, value or tag","lookup:read"],["POST /v1/sightings","Report that an indicator matched, with the true or false positive verdict","sightings:write"],["GET /v1/health","Hub status and newest cursor, for LogManthan's monitoring","any key"]];
+document.getElementById('restd').innerHTML=rest.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td><span class="tag">${esc(r[2])}</span></td></tr>`).join('');
+const tools=[["lookup_observables","Verdict, score, sources, malware and ATT&CK techniques for a list of values"],["search_intel","Matching actors, malware, campaigns or indicators for a text query"],["get_entity","One object with its relationships, for following a lead"],["get_actor_profile","A short profile of a group: aliases, malware, techniques, recent indicators"],["recent_indicators","New indicators since a time, filtered by type and minimum score, for hunting"],["report_sighting","Send back that a value was seen in a case, with the verdict"]];
+document.getElementById('mcpd').innerHTML=tools.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td></tr>`).join('');
+const soc=[["a-rest","Lookup API","sync, on every alert"],["a-mcp","MCP tools","LLM agents call directly"],["p-sync","REST sync API","local copy, every 5 min"],["a-stream","Webhook nudge","pull at once on new data"],["a-export","Exports","bulk STIX and CSV"],["a-ui","Web UI","analysts check context"],["soc-fb","Sightings back","verdicts adjust scores"]];
+document.getElementById('socd').innerHTML=soc.map(x=>blk(...x)).join('');
+const li=(id,a)=>document.getElementById(id).innerHTML=a.map(x=>`<li>${esc(x)}</li>`).join('');
+li('keep',["STIX 2.1 data model and relationships","Connectors for open, partner and MISP feeds","TAXII 2.1 client for feeds that publish over it","MITRE ATT&CK mapping","Scoring, decay and expiry","Sightings","TLP markings on every object","Live stream of changes","Exports to LogManthan (STIX, CSV)"]);
+li('drop',["GraphQL API and the large analyst UI","Cases, incidents and investigations workbench (the AI SOC has its own)","Custom dashboards and widgets","Playbook and automation engine","Organisation sharing and fine-grained RBAC","Indexing the full text of every uploaded file","One container per connector","Multi-tenancy: one central hub serves every LogManthan deployment the same intel","Connectors for other SIEM and SOAR tools (Wazuh, Elastic, Splunk, Sentinel)"]);
+li('later',["Public API or outside data contributions (a design choice for later)","TAXII 2.1 server for other tools","Relationship graph explorer beyond the basic view","Single sign-on with OIDC","Firewall and EDR block lists","Clustering for very high volume","LLM summaries of actors and campaigns","OpenSearch for full-text search over large report archives"]);
+const sec=[["Access","API keys with scopes (read, write, admin) and a TLP ceiling per key; one key per LogManthan deployment; keys hashed at rest; optional IP allowlist per key."],["TLP everywhere","Every object carries a TLP 2.0 marking; REST API, exports and MCP answers filter by the caller's ceiling, so TLP:RED never leaves for a key that can't see it."],["Safe parsing","Size limits on every feed and upload; STIX validated before storing; PDFs parsed in a separate low-privilege process with a timeout; nothing from a feed is ever executed."],["Secrets","Feed keys from environment or a mounted secrets file, never stored in the database or logs."],["Network","Outbound traffic only to configured feed hosts; inbound only through the reverse proxy with TLS; database not exposed."],["Audit and integrity","Audit log of every write, key use and export; webhook payloads signed with HMAC; nightly database backups with restore tested in Phase 4."],["Poisoning defence","Warninglists, source reliability grades and corroboration stop one bad feed from blocking Google or our own LogManthan servers; block-grade needs score 75+."],["Feed terms","Each source records its licence and use terms, and exports skip sources whose terms forbid redistribution."]];
+document.getElementById('secd').innerHTML=sec.map(([h,p])=>`<div class="box r" style="background:transparent"><h3>${h}</h3><p style="margin:0">${esc(p)}</p></div>`).join('');
+document.getElementById('phased').innerHTML=["ph1","ph2","ph3","ph4"].map((k,i)=>`<button class="blk L5" style="--c:#00a86b;--cb:var(--hl)" data-k="${k}"><b>Phase ${i+1}</b>${esc(D[k][1])}<small>${esc(D[k][3].Done)}</small></button>`).join('');
+const dec=[
+["Language and stack","Python 3.12 with FastAPI. The STIX, TAXII and MISP libraries (stix2, taxii2-client, PyMISP) are Python, so connectors are short and the team can add new ones; most threat intel tooling and LLM SDKs are Python too. The extra RAM against Go is a few hundred MB, well inside the 2 GB target.",1],
+["Database","PostgreSQL only, no SQLite. It does the store, search, job queue and change stream on its own.",1],
+["First feeds","Phase 1: abuse.ch, CISA KEV, MITRE ATT&amp;CK and STIX upload. Phase 2: OTX, MISP feeds and TAXII. Any partner feed you get access to can be added at any time as a plugin.",1],
+["How LogManthan pulls data","REST API for the local copy (snapshot, then cursor deltas every 5 minutes) and for lookups on every alert; MCP server for LogManthan's AI agents; one key per deployment. Details in the LogManthan pull section.",1],
+["Which SIEM and SOAR","LogManthan is the only consumer. Wazuh, Elastic, Splunk, Sentinel and other SIEM or SOAR connectors are out of scope, and the exports and diagrams now show LogManthan only.",1],
+["UI scope","A small UI: search, object page with graph, feed health and allowlist editing. LogManthan stays the main screen.",1],
+["Retention","Keep expired indicators for one year for history and hunting, then delete them.",1],
+["Open source or not","Do you want CTI Lite released as open source? If yes, I suggest the Apache-2.0 licence. Either way, each feed's terms of use get checked before its data is used in DeepTrustxAI deployments, since some free feeds limit commercial use.",0]];
+document.getElementById('decd').innerHTML=dec.map(([h,p,d])=>`<li><b>${h}:</b> <span class="tag${d?'':' p'}">${d?'Settled':'Open'}</span> ${p}</li>`).join('');
+const dlg=document.getElementById('dlg');
+const open=k=>{const d=D[k];if(!d)return;const [tag,t,ps,dl]=d;document.getElementById('dk').textContent=tag;document.getElementById('dt').textContent=t;
+document.getElementById('dbd').innerHTML=`<p>${esc(ps[0])}</p>${ps.length>1?`<ul>${ps.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${dl?`<dl>${Object.entries(dl).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}`;
+if(dlg.showModal){dlg.showModal()}else{dlg.setAttribute('open','')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)open(b.dataset.k);const c=e.target.closest('[data-copy]');if(c){const t=document.getElementById(c.dataset.copy).textContent;navigator.clipboard?.writeText(t).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy',1500)}).catch(()=>{c.textContent='Select and copy';})}});
+document.getElementById('dx').addEventListener('click',()=>dlg.close?dlg.close():dlg.removeAttribute('open'));
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+}
+</script>
+</body>
+</html>

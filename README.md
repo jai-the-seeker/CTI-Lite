@@ -4,6 +4,11 @@ A lightweight threat intelligence hub: it pulls intel directly from open feeds w
 
 Status: architecture is being finalised. No application code yet.
 
+## Documentation
+
+- [Design document](docs/design/cti-lite-design.html): the full CTI Lite architecture with clickable diagrams (open the file in a browser)
+- [Documentation index](docs/README.md)
+
 ## Branches
 
 - `main`: stable, reviewed code
