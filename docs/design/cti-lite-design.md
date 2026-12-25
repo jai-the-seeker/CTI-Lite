@@ -14,8 +14,6 @@ One application and one PostgreSQL database do the core job that OpenCTI does wi
 
 The CTI Lite figures are design targets, to be proven in the Phase 1 benchmark.
 
-> An HTML version of an earlier draft with clickable diagrams is kept in [`cti-lite-design.html`](cti-lite-design.html). This Markdown file is the primary design document.
-
 ## Contents
 
 1. [Architecture](#1-architecture)

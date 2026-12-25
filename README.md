@@ -7,7 +7,6 @@ Status: architecture is being finalised. No application code yet.
 ## Documentation
 
 - [Design document](docs/design/cti-lite-design.md): the full CTI Lite architecture, with diagrams
-- [HTML version](docs/design/cti-lite-design.html) of the design with clickable diagrams (optional; open the file in a browser)
 - [Documentation index](docs/README.md)
 
 ## Branches
