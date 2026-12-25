@@ -1,0 +1,7 @@
+{"more": false, "objects": [
+ {"type": "indicator", "spec_version": "2.1", "id": "indicator--99999999-9999-4999-8999-999999999999",
+  "created": "2026-12-20T00:00:00.000Z", "modified": "2026-12-24T00:00:00.000Z", "pattern_type": "stix",
+  "pattern": "[ipv4-addr:value = '203.0.113.99'] AND [domain-name:value = 'x.example']", "valid_from": "2026-12-20T00:00:00Z"},
+ {"type": "malware", "spec_version": "2.1", "id": "malware--aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "created": "2026-12-20T00:00:00.000Z", "modified": "2026-12-24T00:00:00.000Z", "name": "ExampleRAT", "is_family": true}
+]}

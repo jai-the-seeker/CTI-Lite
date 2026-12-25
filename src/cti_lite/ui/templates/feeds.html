@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Feeds</h1>
+<p>Feeds that need a key stay off until the key is set in the environment. Add or change feeds through the admin API (<a href="/docs">API docs</a>).</p>
+<div class="scroll"><table><tr><th>Feed</th><th>Kind</th><th>Reliability</th><th>Every</th><th>Enabled</th><th>Last success</th><th>Items</th><th>Last error</th><th></th></tr>
+{% for s in sources %}<tr><td>{{ s.name }}</td><td>{{ s.kind }}</td><td>{{ s.reliability }}</td><td>{{ s.interval_minutes }} min</td><td>{{ 'yes' if s.enabled else 'no' }}</td><td>{{ s.last_success_at|ts or '-' }}</td><td>{{ s.items_last_run }}</td><td>{{ s.last_error or '' }}</td>
+<td>{% if s.kind != 'upload' %}<form class="inline" method="post" action="/ui/feeds/{{ s.id }}/run"><button type="submit">Run now</button></form>
+<form class="inline" method="post" action="/ui/feeds/{{ s.id }}/toggle"><button class="plain" type="submit">{{ 'Turn off' if s.enabled else 'Turn on' }}</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="9">No feeds yet. Run <code>cti-lite sources seed</code>.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

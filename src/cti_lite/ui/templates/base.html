@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CTI Lite{% endblock %}</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e6f3ec);--mute:light-dark(#555,#a9bdb2);--em:#00a86b;--pk:light-dark(#ffd6e0,#3a1f28);--line:light-dark(#dde6e1,#1d3a2d);--card:light-dark(#f4faf7,#0a2218)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--em);color:#fff;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:600}header b{font-size:18px;margin-right:12px}
+header form{margin-left:auto}main{max-width:1200px;margin:0 auto;padding:20px}
+h1{font-size:26px;margin:4px 0 14px}h2{font-size:19px;margin:24px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--card)}
+.malicious{background:#e0507a;color:#fff}.suspicious{background:var(--pk)}.known{background:var(--card)}.allowlisted{background:#7a8a83;color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.card{background:var(--card);border-radius:10px;padding:12px}
+.card b{display:block;font-size:26px}input,select,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
+button{background:var(--em);color:#fff;border:0;cursor:pointer}button.plain{background:var(--card);color:var(--ink)}
+.err{background:var(--pk);padding:10px;border-radius:8px}pre{background:var(--card);padding:12px;border-radius:8px;overflow:auto;font-size:13px}
+a{color:light-dark(#007a4e,#4fd6a0)}form.inline{display:inline}
+</style>
+</head>
+<body>
+{% if caller %}
+<header><b>CTI Lite</b><a href="/ui/">Dashboard</a><a href="/ui/search">Search</a><a href="/ui/feeds">Feeds</a><a href="/ui/allowlist">Allowlist</a><a href="/docs">API docs</a>
+<form method="post" action="/ui/logout"><button class="plain" type="submit">Log out</button></form></header>
+{% endif %}
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

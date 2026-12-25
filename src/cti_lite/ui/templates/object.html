@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ e.object.name or e.object.value or e.object.id }}</h1>
+<p>{{ e.object.type }}{% if e.score is not none %} · <span class="tag {{ verdict(e.score, e.status) }}">score {{ e.score }}</span> · {{ e.status }}{% endif %}</p>
+{% if e.sources %}<h2>Sources</h2><table><tr><th>Source</th><th>First seen</th><th>Last seen</th></tr>
+{% for s in e.sources %}<tr><td>{{ s.name }}</td><td>{{ s.first_seen }}</td><td>{{ s.last_seen }}</td></tr>{% endfor %}</table>{% endif %}
+<h2>Relationships</h2>
+<div class="scroll"><table><tr><th>Relationship</th><th>Object</th><th>Type</th><th>Score</th></tr>
+{% set names = {} %}{% for n in e.neighbours %}{% set _ = names.update({n.id: n}) %}{% endfor %}
+{% for r in e.relationships %}{% set other = r.target_ref if r.source_ref == e.object.id else r.source_ref %}{% set n = names.get(other) %}
+<tr><td>{{ r.relationship_type }}{% if r.source_ref != e.object.id %} (incoming){% endif %}</td><td><a href="/ui/object/{{ other }}">{{ n.name if n else other }}</a></td><td>{{ n.type if n else '' }}</td><td>{{ n.score if n and n.score is not none else '' }}</td></tr>
+{% else %}<tr><td colspan="4">None.</td></tr>{% endfor %}
+</table></div>
+<h2>STIX</h2>
+<pre>{{ raw }}</pre>
+{% endblock %}

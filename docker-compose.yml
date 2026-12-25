@@ -1,0 +1,50 @@
+# Standard install: app (REST API, MCP server, UI), worker (feeds, scoring) and PostgreSQL.
+# For the small install, remove the worker service and add "--with-worker" to the app command.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cti
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: cti
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cti -d cti"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1g
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: cti-lite:local
+    command: ["cti-lite", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: .env
+    environment:
+      CTI_DATABASE_URL: postgresql+psycopg://cti:${POSTGRES_PASSWORD}@db:5432/cti
+    ports:
+      - "127.0.0.1:8000:8000"   # put a TLS reverse proxy in front for LogManthan deployments
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 768m
+    restart: unless-stopped
+
+  worker:
+    image: cti-lite:local
+    command: ["cti-lite", "worker"]
+    env_file: .env
+    environment:
+      CTI_DATABASE_URL: postgresql+psycopg://cti:${POSTGRES_PASSWORD}@db:5432/cti
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  pgdata: {}

@@ -1,0 +1,16 @@
+{"query_status": "ok", "data": [
+ {"id": "1001", "ioc": "203.0.113.10:443", "ioc_type": "ip:port", "threat_type": "botnet_cc", "malware": "win.dridex",
+  "malware_printable": "Dridex", "confidence_level": 75, "first_seen": "2026-12-24 10:00:00 UTC", "last_seen": null,
+  "reference": "https://threatfox.abuse.ch/ioc/1001/", "tags": ["exe"]},
+ {"id": "1002", "ioc": "bad-c2.example", "ioc_type": "domain", "threat_type": "botnet_cc", "malware": "win.dridex",
+  "malware_printable": "Dridex", "confidence_level": 50, "first_seen": "2026-12-24 11:00:00 UTC", "last_seen": null,
+  "reference": null, "tags": null},
+ {"id": "1003", "ioc": "hxxp://payload[.]example/a.exe", "ioc_type": "url", "threat_type": "payload_delivery",
+  "malware": "unknown", "malware_printable": "Unknown malware", "confidence_level": 100,
+  "first_seen": "2026-12-24 12:00:00 UTC", "last_seen": null, "reference": null, "tags": []},
+ {"id": "1004", "ioc": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ioc_type": "sha256_hash",
+  "threat_type": "payload", "malware_printable": "Emotet", "confidence_level": 90, "first_seen": "2026-12-24 12:30:00 UTC"},
+ {"id": "1005", "ioc": "8.8.8.8:53", "ioc_type": "ip:port", "threat_type": "botnet_cc", "malware_printable": "Test",
+  "confidence_level": 100, "first_seen": "2026-12-24 12:40:00 UTC"},
+ {"id": "1006", "ioc": "not a value", "ioc_type": "domain", "confidence_level": 100, "first_seen": "2026-12-24 12:40:00 UTC"}
+]}

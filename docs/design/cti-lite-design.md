@@ -1,6 +1,6 @@
 # CTI Lite: design document
 
-**Version:** 0.5 · **Status:** under review · **Owner:** DeepTrustxAI
+**Version:** 0.5 · **Status:** under review · **Owner:** DeepTrustxAI · **Code:** Phase 1 to 3 scope implemented in `src/cti_lite`
 
 CTI Lite is a lightweight threat intelligence hub. It pulls intel directly from outside feeds with its own connectors, cleans it into STIX 2.1, scores it, stores it once in PostgreSQL, and serves it to LogManthan over a REST API and an MCP server.
 

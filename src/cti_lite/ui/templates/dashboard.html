@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Dashboard</h1>
+<div class="cards">
+<div class="card"><b>{{ h.active_indicators }}</b>active indicators</div>
+<div class="card"><b>{{ h.objects.get('malware', 0) }}</b>malware families</div>
+<div class="card"><b>{{ h.objects.get('attack-pattern', 0) }}</b>ATT&amp;CK techniques</div>
+<div class="card"><b>{{ h.objects.get('vulnerability', 0) }}</b>vulnerabilities</div>
+<div class="card"><b>{{ h.latest_seq }}</b>latest sync cursor</div>
+</div>
+<h2>Feeds</h2>
+<div class="scroll"><table><tr><th>Feed</th><th>Kind</th><th>Enabled</th><th>Last success</th><th>Items last run</th><th>Last error</th></tr>
+{% for s in h.sources %}<tr><td>{{ s.name }}</td><td>{{ s.kind }}</td><td>{{ 'yes' if s.enabled else 'no' }}</td><td>{{ s.last_success_at or '-' }}</td><td>{{ s.items_last_run }}</td><td>{{ s.last_error or '' }}</td></tr>{% endfor %}
+</table></div>
+<h2>Newest indicators</h2>
+<div class="scroll"><table><tr><th>Value</th><th>Type</th><th>Score</th><th>Malware</th><th>Added</th></tr>
+{% for r in recent %}<tr><td><a href="/ui/object/{{ r.id }}">{{ r.value }}</a></td><td>{{ r.type }}</td><td><span class="tag {{ r.verdict }}">{{ r.score }}</span></td><td>{{ r.related.malware|join(', ') }}</td><td>{{ r.added }}</td></tr>
+{% else %}<tr><td colspan="5">No indicators yet. Run a feed from the Feeds page.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
